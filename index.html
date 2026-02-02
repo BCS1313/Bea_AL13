@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="es">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Juego de Emparejamiento</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body, .app-container {
+      height: 100%;
+      width: 100%;
+    }
+
+    .app-container {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      overflow-auto;
+      font-family: 'Quicksand', 'Comic Sans MS', cursive, sans-serif;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 2rem;
+      color: #ffffff;
+    }
+
+    .game-title {
+      font-size: 3rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.3);
+    }
+
+    .subtitle {
+      font-size: 1.25rem;
+      opacity: 0.95;
+      font-weight: 500;
+    }
+
+    .game-stats {
+      display: flex;
+      gap: 2rem;
+      justify-content: center;
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .stat-card {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 1rem 2rem;
+      border-radius: 1rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .stat-label {
+      font-size: 0.9rem;
+      color: #667eea;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      color: #764ba2;
+      font-weight: 700;
+    }
+
+    .game-board {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      max-width: 1200px;
+      width: 100%;
+      margin-bottom: 2rem;
+    }
+
+    .column {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .column-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #ffffff;
+      text-align: center;
+      padding: 1rem;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 1rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .card {
+      background: #ffffff;
+      padding: 1.5rem;
+      border-radius: 1rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      position: relative;
+      border: 3px solid transparent;
+      min-height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .card.selected {
+      border-color: #f093fb;
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      color: #ffffff;
+      transform: scale(1.05);
+    }
+
+    .card.matched {
+      background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+      color: #ffffff;
+      cursor: default;
+      animation: matchPulse 0.6s ease;
+    }
+
+    .card.incorrect {
+      animation: shake 0.5s ease;
+      border-color: #ff6b6b;
+    }
+
+    @keyframes matchPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-10px); }
+      75% { transform: translateX(10px); }
+    }
+
+    .card-content {
+      font-size: 1.1rem;
+      font-weight: 600;
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    .hint-section {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 1.5rem;
+      border-radius: 1rem;
+      max-width: 800px;
+      width: 100%;
+      margin-bottom: 2rem;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .hint-button {
+      background: linear-gradient(135deg, #ffd89b 0%, #ff9a56 100%);
+      color: #ffffff;
+      border: none;
+      padding: 0.75rem 2rem;
+      border-radius: 2rem;
+      font-size: 1.1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 10px rgba(255, 154, 86, 0.4);
+      font-family: 'Quicksand', 'Comic Sans MS', cursive, sans-serif;
+      width: 100%;
+    }
+
+    .hint-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 15px rgba(255, 154, 86, 0.6);
+    }
+
+    .hint-button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .hint-content {
+      margin-top: 1rem;
+      padding: 1rem;
+      background: #fff9e6;
+      border-left: 4px solid #ffd89b;
+      border-radius: 0.5rem;
+      font-size: 1rem;
+      color: #764ba2;
+      line-height: 1.6;
+    }
+
+    .hint-content.hidden {
+      display: none;
+    }
+
+    .feedback-toast {
+      position: fixed;
+      top: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(-100px);
+      background: #ffffff;
+      padding: 1.5rem 3rem;
+      border-radius: 2rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      font-size: 1.5rem;
+      font-weight: 700;
+      z-index: 1000;
+      opacity: 0;
+      transition: all 0.5s ease;
+    }
+
+    .feedback-toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .feedback-toast.success {
+      background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+      color: #ffffff;
+    }
+
+    .confetti {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      background: #f093fb;
+      position: absolute;
+      animation: confettiFall 3s ease-out forwards;
+    }
+
+    @keyframes confettiFall {
+      to {
+        transform: translateY(100vh) rotate(360deg);
+        opacity: 0;
+      }
+    }
+
+    .completion-modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .completion-modal.show {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .modal-content {
+      background: #ffffff;
+      padding: 3rem;
+      border-radius: 2rem;
+      text-align: center;
+      max-width: 500px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      transform: scale(0.8);
+      transition: transform 0.3s ease;
+    }
+
+    .completion-modal.show .modal-content {
+      transform: scale(1);
+    }
+
+    .modal-title {
+      font-size: 2.5rem;
+      color: #764ba2;
+      margin-bottom: 1rem;
+    }
+
+    .modal-text {
+      font-size: 1.3rem;
+      color: #667eea;
+      margin-bottom: 2rem;
+    }
+
+    .reset-button {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #ffffff;
+      border: none;
+      padding: 1rem 3rem;
+      border-radius: 2rem;
+      font-size: 1.2rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: 'Quicksand', 'Comic Sans MS', cursive, sans-serif;
+    }
+
+    .reset-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(118, 75, 162, 0.4);
+    }
+
+    @media (max-width: 768px) {
+      .game-board {
+        grid-template-columns: 1fr;
+      }
+      
+      .game-title {
+        font-size: 2rem;
+      }
+      
+      .subtitle {
+        font-size: 1rem;
+      }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <div class="app-container">
+   <div class="header">
+    <h1 class="game-title" id="gameTitle">Juego de Emparejamiento</h1>
+    <p class="subtitle" id="subtitle">Conecta cada término con su definición</p>
+   </div>
+   <div class="game-stats">
+    <div class="stat-card">
+     <div class="stat-label">
+      Emparejados
+     </div>
+     <div class="stat-value" id="matchedCount">
+      0/6
+     </div>
+    </div>
+    <div class="stat-card">
+     <div class="stat-label">
+      Intentos
+     </div>
+     <div class="stat-value" id="attemptsCount">
+      0
+     </div>
+    </div>
+   </div>
+   <div class="game-board">
+    <div class="column">
+     <div class="column-title">
+      Términos
+     </div>
+     <div id="termsColumn"></div>
+    </div>
+    <div class="column">
+     <div class="column-title">
+      Definiciones
+     </div>
+     <div id="definitionsColumn"></div>
+    </div>
+   </div>
+   <div class="hint-section"><button class="hint-button" id="hintButton">💡 Pista</button>
+    <div class="hint-content hidden" id="hintContent"></div>
+   </div>
+   <div class="feedback-toast" id="feedbackToast"></div>
+   <div class="completion-modal" id="completionModal">
+    <div class="modal-content">
+     <div class="modal-title">
+      🎉 ¡Excelente! 🎉
+     </div>
+     <div class="modal-text" id="completeMessage">
+      ¡Felicidades! Has completado todos los emparejamientos
+     </div><button class="reset-button" id="resetButton">Jugar de Nuevo</button>
+    </div>
+   </div>
+  </div>
+  <script>
+    const defaultConfig = {
+      game_title: "Juego de Emparejamiento",
+      subtitle: "Conecta cada término con su definición",
+      success_message: "¡Correcto!",
+      complete_message: "¡Felicidades! Has completado todos los emparejamientos",
+      hint_button_text: "💡 Pista"
+    };
+
+    const gameData = [
+      {
+        id: 1,
+        term: "Sinalefa",
+        definition: "Unión de la vocal final de una palabra con la vocal inicial de la siguiente",
+        hint: "Permite que dos vocales de palabras diferentes se pronuncien como una sola sílaba"
+      },
+      {
+        id: 2,
+        term: "Cesura",
+        definition: "Pausa que divide un verso en dos partes llamadas hemistiquios",
+        hint: "Es como un punto de respiración en medio de un verso largo"
+      },
+      {
+        id: 3,
+        term: "Rima consonante",
+        definition: "Coincidencia de todos los sonidos desde la última vocal acentuada",
+        hint: "Tanto vocales como consonantes deben ser iguales, como en 'canto' y 'llanto'"
+      },
+      {
+        id: 4,
+        term: "Rima asonante",
+        definition: "Coincidencia solo de las vocales desde la última vocal acentuada",
+        hint: "Solo las vocales se repiten, como en 'casa' y 'plata'"
+      },
+      {
+        id: 5,
+        term: "Verso libre",
+        definition: "Verso que no sigue un patrón métrico ni de rima específico",
+        hint: "El poeta tiene total libertad de medida y rima"
+      },
+      {
+        id: 6,
+        term: "Alejandrino",
+        definition: "Verso de catorce sílabas dividido en dos hemistiquios de siete",
+        hint: "Es uno de los versos más largos de la métrica española"
+      }
+    ];
+
+    let selectedTerm = null;
+    let selectedDefinition = null;
+    let matchedPairs = 0;
+    let attempts = 0;
+    let usedHints = new Set();
+
+    function shuffleArray(array) {
+      const shuffled = [...array];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    }
+
+    function initGame() {
+      const termsColumn = document.getElementById('termsColumn');
+      const definitionsColumn = document.getElementById('definitionsColumn');
+      
+      termsColumn.innerHTML = '';
+      definitionsColumn.innerHTML = '';
+      
+      const shuffledTerms = shuffleArray(gameData);
+      const shuffledDefinitions = shuffleArray(gameData);
+      
+      shuffledTerms.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'card term-card';
+        card.dataset.id = item.id;
+        card.innerHTML = `<div class="card-content">${item.term}</div>`;
+        card.addEventListener('click', () => selectTerm(card, item.id));
+        termsColumn.appendChild(card);
+      });
+      
+      shuffledDefinitions.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'card definition-card';
+        card.dataset.id = item.id;
+        card.innerHTML = `<div class="card-content">${item.definition}</div>`;
+        card.addEventListener('click', () => selectDefinition(card, item.id));
+        definitionsColumn.appendChild(card);
+      });
+      
+      matchedPairs = 0;
+      attempts = 0;
+      usedHints.clear();
+      updateStats();
+    }
+
+    function selectTerm(card, id) {
+      if (card.classList.contains('matched')) return;
+      
+      const allTermCards = document.querySelectorAll('.term-card');
+      allTermCards.forEach(c => c.classList.remove('selected', 'incorrect'));
+      
+      card.classList.add('selected');
+      selectedTerm = id;
+      
+      if (selectedDefinition !== null) {
+        checkMatch();
+      }
+    }
+
+    function selectDefinition(card, id) {
+      if (card.classList.contains('matched')) return;
+      
+      const allDefCards = document.querySelectorAll('.definition-card');
+      allDefCards.forEach(c => c.classList.remove('selected', 'incorrect'));
+      
+      card.classList.add('selected');
+      selectedDefinition = id;
+      
+      if (selectedTerm !== null) {
+        checkMatch();
+      }
+    }
+
+    function checkMatch() {
+      attempts++;
+      updateStats();
+      
+      if (selectedTerm === selectedDefinition) {
+        setTimeout(() => {
+          const termCard = document.querySelector(`.term-card[data-id="${selectedTerm}"]`);
+          const defCard = document.querySelector(`.definition-card[data-id="${selectedDefinition}"]`);
+          
+          termCard.classList.remove('selected');
+          defCard.classList.remove('selected');
+          termCard.classList.add('matched');
+          defCard.classList.add('matched');
+          
+          matchedPairs++;
+          updateStats();
+          showFeedback(true);
+          createConfetti();
+          
+          selectedTerm = null;
+          selectedDefinition = null;
+          
+          if (matchedPairs === gameData.length) {
+            setTimeout(() => showCompletionModal(), 1000);
+          }
+        }, 300);
+      } else {
+        const termCard = document.querySelector(`.term-card[data-id="${selectedTerm}"]`);
+        const defCard = document.querySelector(`.definition-card[data-id="${selectedDefinition}"]`);
+        
+        termCard.classList.add('incorrect');
+        defCard.classList.add('incorrect');
+        
+        setTimeout(() => {
+          termCard.classList.remove('selected', 'incorrect');
+          defCard.classList.remove('selected', 'incorrect');
+          selectedTerm = null;
+          selectedDefinition = null;
+        }, 500);
+      }
+    }
+
+    function updateStats() {
+      document.getElementById('matchedCount').textContent = `${matchedPairs}/${gameData.length}`;
+      document.getElementById('attemptsCount').textContent = attempts;
+    }
+
+    function showFeedback(isSuccess) {
+      const config = window.elementSdk ? window.elementSdk.config : defaultConfig;
+      const toast = document.getElementById('feedbackToast');
+      toast.textContent = isSuccess ? (config.success_message || defaultConfig.success_message) : '¡Inténtalo de nuevo!';
+      toast.className = 'feedback-toast' + (isSuccess ? ' success' : '');
+      toast.classList.add('show');
+      
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2000);
+    }
+
+    function createConfetti() {
+      const colors = ['#f093fb', '#f5576c', '#43e97b', '#38f9d7', '#ffd89b', '#667eea'];
+      for (let i = 0; i < 30; i++) {
+        setTimeout(() => {
+          const confetti = document.createElement('div');
+          confetti.className = 'confetti';
+          confetti.style.left = Math.random() * 100 + '%';
+          confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+          confetti.style.animationDelay = Math.random() * 0.5 + 's';
+          document.body.appendChild(confetti);
+          
+          setTimeout(() => confetti.remove(), 3000);
+        }, i * 30);
+      }
+    }
+
+    function showCompletionModal() {
+      const modal = document.getElementById('completionModal');
+      modal.classList.add('show');
+    }
+
+    document.getElementById('hintButton').addEventListener('click', () => {
+      if (selectedTerm === null) {
+        const hintContent = document.getElementById('hintContent');
+        hintContent.textContent = 'Primero selecciona un término para recibir una pista específica';
+        hintContent.classList.remove('hidden');
+        return;
+      }
+      
+      const item = gameData.find(d => d.id === selectedTerm);
+      if (item && !usedHints.has(selectedTerm)) {
+        const hintContent = document.getElementById('hintContent');
+        hintContent.textContent = item.hint;
+        hintContent.classList.remove('hidden');
+        usedHints.add(selectedTerm);
+      } else if (usedHints.has(selectedTerm)) {
+        const hintContent = document.getElementById('hintContent');
+        hintContent.textContent = 'Ya usaste la pista para este término. ¡Piensa en la información que te di!';
+        hintContent.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('resetButton').addEventListener('click', () => {
+      document.getElementById('completionModal').classList.remove('show');
+      document.getElementById('hintContent').classList.add('hidden');
+      initGame();
+    });
+
+    async function onConfigChange(config) {
+      document.getElementById('gameTitle').textContent = config.game_title || defaultConfig.game_title;
+      document.getElementById('subtitle').textContent = config.subtitle || defaultConfig.subtitle;
+      document.getElementById('completeMessage').textContent = config.complete_message || defaultConfig.complete_message;
+      document.getElementById('hintButton').textContent = config.hint_button_text || defaultConfig.hint_button_text;
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: (config) => ({
+          recolorables: [],
+          borderables: [],
+          fontEditable: undefined,
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ["game_title", config.game_title || defaultConfig.game_title],
+          ["subtitle", config.subtitle || defaultConfig.subtitle],
+          ["success_message", config.success_message || defaultConfig.success_message],
+          ["complete_message", config.complete_message || defaultConfig.complete_message],
+          ["hint_button_text", config.hint_button_text || defaultConfig.hint_button_text]
+        ])
+      });
+    }
+
+    initGame();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c7add00508c4ffb',t:'MTc3MDA0NzYyNi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
